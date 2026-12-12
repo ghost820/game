@@ -13,6 +13,8 @@ const FRAMEBUFFER_BPP: usize = 4;
 const FRAMEBUFFER_SIZE: usize = FRAMEBUFFER_WIDTH * FRAMEBUFFER_HEIGHT;
 
 fn main() {
+    game::logger::init(|args| std::print!("{}", args));
+
     let mut window = Window::new(
         "Game",
         FRAMEBUFFER_WIDTH,
@@ -25,6 +27,15 @@ fn main() {
 
     let mut buffer = vec![0u32; FRAMEBUFFER_SIZE];
     let mut game_state = State::default();
+
+    let origin = Instant::now();
+
+    game::profiling::calibrate(
+        || origin.elapsed(),
+        |deadline| {
+            thread::sleep(deadline.saturating_sub(origin.elapsed()));
+        },
+    );
 
     let mut deadline = Instant::now();
     let frame_time = Duration::from_secs_f64(FRAME_TIME);

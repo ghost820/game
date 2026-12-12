@@ -10,11 +10,18 @@ pub fn draw_rect(framebuffer: &mut Framebuffer, x: usize, y: usize, w: usize, h:
     let x = x * bpp;
     let w = w * bpp;
 
+    let b = c.b255();
+    let g = c.g255();
+    let r = c.r255();
+
     for yi in y..y + h {
-        for xi in (x..x + w).step_by(bpp) {
-            buffer[yi * buffer_width + xi + 0] = c.b255();
-            buffer[yi * buffer_width + xi + 1] = c.g255();
-            buffer[yi * buffer_width + xi + 2] = c.r255();
+        let start = yi * buffer_width + x;
+        let row = &mut buffer[start..start + w];
+
+        match bpp {
+            3 => row.as_chunks_mut::<3>().0.fill([b, g, r]),
+            4 => row.as_chunks_mut::<4>().0.fill([b, g, r, 0]),
+            _ => unreachable!("unsupported pixel format"),
         }
     }
 }

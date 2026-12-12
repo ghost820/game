@@ -4,8 +4,10 @@ pub mod body;
 pub mod collision;
 pub mod color;
 pub mod draw;
+pub mod logger;
 pub mod math;
 pub mod physics;
+pub mod profiling;
 
 use crate::color::Rgba;
 use crate::draw::draw_rect;

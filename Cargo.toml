@@ -11,8 +11,12 @@ test = false
 bench = false
 doctest = false
 
+[profile.dev]
+opt-level = 3
+
 [dependencies]
 libm = "0.2"
+conquer-once = { version = "0.4", default-features = false }
 
 [dev-dependencies]
 minifb = "0.29"
