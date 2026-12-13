@@ -11,6 +11,7 @@ pub mod profiling;
 
 use crate::color::Rgba;
 use crate::draw::draw_rect;
+use crate::math::Vec3;
 
 pub const PIXELS_PER_METER: usize = 50;
 
@@ -73,4 +74,23 @@ pub fn update_and_render(state: &mut State, mut buffer: Framebuffer, dt: f32) {
     let bh = buffer.height();
 
     draw_rect(&mut buffer, 0, 0, bw, bh, Rgba::BLACK);
+
+    let scale = 360.0;
+    let cx = bw as f32 * 0.5;
+    let cy = bh as f32 * 0.5;
+
+    for xi in -4..=4 {
+        for yi in -4..=4 {
+            for zi in -4..=4 {
+                let mut point = Vec3::new(xi as f32 * 0.25, yi as f32 * 0.25, zi as f32 * 0.25);
+
+                point.addi_z(3.0);
+
+                let x = cx + point.x() / point.z() * scale;
+                let y = cy - point.y() / point.z() * scale;
+
+                draw_rect(&mut buffer, x as usize, y as usize, 3, 3, Rgba::WHITE);
+            }
+        }
+    }
 }

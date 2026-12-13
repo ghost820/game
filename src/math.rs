@@ -37,7 +37,7 @@ impl Vec2 {
         Self { x, y }
     }
 
-    pub fn from_dir_mag(dir: Vec2, mag: f32) -> Self {
+    pub fn from_dir_mag(dir: Self, mag: f32) -> Self {
         dir.normalized().scaled(mag)
     }
 
@@ -49,13 +49,13 @@ impl Vec2 {
         self.y
     }
 
-    pub const fn approx_eq(self, other: Vec2) -> bool {
+    pub const fn approx_eq(self, other: Self) -> bool {
         const EPSILON: f32 = 1e-5;
 
         (self.x - other.x).abs() <= EPSILON && (self.y - other.y).abs() <= EPSILON
     }
 
-    pub const fn approx_neq(self, other: Vec2) -> bool {
+    pub const fn approx_neq(self, other: Self) -> bool {
         !self.approx_eq(other)
     }
 
@@ -75,11 +75,11 @@ impl Vec2 {
         result
     }
 
-    pub fn normal(self) -> Vec2 {
-        Vec2::new(self.y, -self.x).normalized()
+    pub fn normal(self) -> Self {
+        Self::new(self.y, -self.x).normalized()
     }
 
-    pub const fn dot(self, other: Vec2) -> f32 {
+    pub const fn dot(self, other: Self) -> f32 {
         let result = self.x * other.x + self.y * other.y;
 
         debug_assert!(result.is_finite());
@@ -87,7 +87,7 @@ impl Vec2 {
         result
     }
 
-    pub const fn cross(self, other: Vec2) -> f32 {
+    pub const fn cross(self, other: Self) -> f32 {
         let result = self.x * other.y - self.y * other.x;
 
         debug_assert!(result.is_finite());
@@ -112,7 +112,7 @@ impl Vec2 {
         result
     }
 
-    pub const fn addi(&mut self, other: Vec2) {
+    pub const fn addi(&mut self, other: Self) {
         self.x += other.x;
         self.y += other.y;
 
@@ -138,7 +138,7 @@ impl Vec2 {
         debug_assert!(self.y.is_finite());
     }
 
-    pub const fn add(self, other: Vec2) -> Self {
+    pub const fn add(self, other: Self) -> Self {
         let mut result = self;
 
         result.addi(other);
@@ -170,7 +170,7 @@ impl Vec2 {
         result
     }
 
-    pub const fn subi(&mut self, other: Vec2) {
+    pub const fn subi(&mut self, other: Self) {
         self.x -= other.x;
         self.y -= other.y;
 
@@ -196,7 +196,7 @@ impl Vec2 {
         debug_assert!(self.y.is_finite());
     }
 
-    pub const fn sub(self, other: Vec2) -> Self {
+    pub const fn sub(self, other: Self) -> Self {
         let mut result = self;
 
         result.subi(other);
@@ -268,6 +268,339 @@ impl Vec2 {
         let mut result = self;
 
         result.rotate(value);
+
+        result
+    }
+}
+
+#[repr(C)]
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Vec3 {
+    x: f32,
+    y: f32,
+    z: f32,
+}
+
+impl Vec3 {
+    pub const ZERO: Self = Self::new(0.0, 0.0, 0.0);
+
+    pub const fn new(x: f32, y: f32, z: f32) -> Self {
+        debug_assert!(x.is_finite());
+        debug_assert!(y.is_finite());
+        debug_assert!(z.is_finite());
+
+        Self { x, y, z }
+    }
+
+    pub fn from_dir_mag(dir: Self, mag: f32) -> Self {
+        dir.normalized().scaled(mag)
+    }
+
+    pub const fn x(self) -> f32 {
+        self.x
+    }
+
+    pub const fn y(self) -> f32 {
+        self.y
+    }
+
+    pub const fn z(self) -> f32 {
+        self.z
+    }
+
+    pub const fn approx_eq(self, other: Self) -> bool {
+        const EPSILON: f32 = 1e-5;
+
+        (self.x - other.x).abs() <= EPSILON
+            && (self.y - other.y).abs() <= EPSILON
+            && (self.z - other.z).abs() <= EPSILON
+    }
+
+    pub const fn approx_neq(self, other: Self) -> bool {
+        !self.approx_eq(other)
+    }
+
+    pub fn mag(self) -> f32 {
+        let result = sqrt(self.x * self.x + self.y * self.y + self.z * self.z);
+
+        debug_assert!(result.is_finite());
+
+        result
+    }
+
+    pub const fn mag_sq(self) -> f32 {
+        let result = self.x * self.x + self.y * self.y + self.z * self.z;
+
+        debug_assert!(result.is_finite());
+
+        result
+    }
+
+    pub const fn dot(self, other: Self) -> f32 {
+        let result = self.x * other.x + self.y * other.y + self.z * other.z;
+
+        debug_assert!(result.is_finite());
+
+        result
+    }
+
+    pub const fn cross(self, other: Self) -> Self {
+        Self::new(
+            self.y * other.z - self.z * other.y,
+            self.z * other.x - self.x * other.z,
+            self.x * other.y - self.y * other.x,
+        )
+    }
+
+    pub fn normalize(&mut self) {
+        let mag = self.mag();
+
+        debug_assert!(mag > 0.0);
+
+        self.x /= mag;
+        self.y /= mag;
+        self.z /= mag;
+    }
+
+    pub fn normalized(self) -> Self {
+        let mut result = self;
+
+        result.normalize();
+
+        result
+    }
+
+    pub const fn addi(&mut self, other: Self) {
+        self.x += other.x;
+        self.y += other.y;
+        self.z += other.z;
+
+        debug_assert!(self.x.is_finite() && self.y.is_finite() && self.z.is_finite());
+    }
+
+    pub const fn addi_xyz(&mut self, x: f32, y: f32, z: f32) {
+        self.x += x;
+        self.y += y;
+        self.z += z;
+
+        debug_assert!(self.x.is_finite() && self.y.is_finite() && self.z.is_finite());
+    }
+
+    pub const fn addi_x(&mut self, x: f32) {
+        self.x += x;
+
+        debug_assert!(self.x.is_finite());
+    }
+
+    pub const fn addi_y(&mut self, y: f32) {
+        self.y += y;
+
+        debug_assert!(self.y.is_finite());
+    }
+
+    pub const fn addi_z(&mut self, z: f32) {
+        self.z += z;
+
+        debug_assert!(self.z.is_finite());
+    }
+
+    pub const fn add(self, other: Self) -> Self {
+        let mut result = self;
+
+        result.addi(other);
+
+        result
+    }
+
+    pub const fn add_xyz(self, x: f32, y: f32, z: f32) -> Self {
+        let mut result = self;
+
+        result.addi_xyz(x, y, z);
+
+        result
+    }
+
+    pub const fn add_x(self, x: f32) -> Self {
+        let mut result = self;
+
+        result.addi_x(x);
+
+        result
+    }
+
+    pub const fn add_y(self, y: f32) -> Self {
+        let mut result = self;
+
+        result.addi_y(y);
+
+        result
+    }
+
+    pub const fn add_z(self, z: f32) -> Self {
+        let mut result = self;
+
+        result.addi_z(z);
+
+        result
+    }
+
+    pub const fn subi(&mut self, other: Self) {
+        self.x -= other.x;
+        self.y -= other.y;
+        self.z -= other.z;
+
+        debug_assert!(self.x.is_finite() && self.y.is_finite() && self.z.is_finite());
+    }
+
+    pub const fn subi_xyz(&mut self, x: f32, y: f32, z: f32) {
+        self.x -= x;
+        self.y -= y;
+        self.z -= z;
+
+        debug_assert!(self.x.is_finite() && self.y.is_finite() && self.z.is_finite());
+    }
+
+    pub const fn subi_x(&mut self, x: f32) {
+        self.x -= x;
+
+        debug_assert!(self.x.is_finite());
+    }
+
+    pub const fn subi_y(&mut self, y: f32) {
+        self.y -= y;
+
+        debug_assert!(self.y.is_finite());
+    }
+
+    pub const fn subi_z(&mut self, z: f32) {
+        self.z -= z;
+
+        debug_assert!(self.z.is_finite());
+    }
+
+    pub const fn sub(self, other: Self) -> Self {
+        let mut result = self;
+
+        result.subi(other);
+
+        result
+    }
+
+    pub const fn sub_xyz(self, x: f32, y: f32, z: f32) -> Self {
+        let mut result = self;
+
+        result.subi_xyz(x, y, z);
+
+        result
+    }
+
+    pub const fn sub_x(self, x: f32) -> Self {
+        let mut result = self;
+
+        result.subi_x(x);
+
+        result
+    }
+
+    pub const fn sub_y(self, y: f32) -> Self {
+        let mut result = self;
+
+        result.subi_y(y);
+
+        result
+    }
+
+    pub const fn sub_z(self, z: f32) -> Self {
+        let mut result = self;
+
+        result.subi_z(z);
+
+        result
+    }
+
+    pub const fn negate(&mut self) {
+        self.scale(-1.0);
+    }
+
+    pub const fn negated(self) -> Self {
+        self.scaled(-1.0)
+    }
+
+    pub const fn scale(&mut self, value: f32) {
+        self.x *= value;
+        self.y *= value;
+        self.z *= value;
+
+        debug_assert!(self.x.is_finite() && self.y.is_finite() && self.z.is_finite());
+    }
+
+    pub const fn scaled(self, value: f32) -> Self {
+        let mut result = self;
+
+        result.scale(value);
+
+        result
+    }
+
+    pub fn rotate_x(&mut self, value: Rad) {
+        let y = self.y;
+        let z = self.z;
+        let angle = value.raw();
+        let sinv = sin(angle);
+        let cosv = cos(angle);
+
+        self.y = y * cosv - z * sinv;
+        self.z = y * sinv + z * cosv;
+
+        debug_assert!(self.y.is_finite() && self.z.is_finite());
+    }
+
+    pub fn rotate_y(&mut self, value: Rad) {
+        let x = self.x;
+        let z = self.z;
+        let angle = value.raw();
+        let sinv = sin(angle);
+        let cosv = cos(angle);
+
+        self.x = x * cosv + z * sinv;
+        self.z = -x * sinv + z * cosv;
+
+        debug_assert!(self.x.is_finite() && self.z.is_finite());
+    }
+
+    pub fn rotate_z(&mut self, value: Rad) {
+        let x = self.x;
+        let y = self.y;
+        let angle = value.raw();
+        let sinv = sin(angle);
+        let cosv = cos(angle);
+
+        self.x = x * cosv - y * sinv;
+        self.y = x * sinv + y * cosv;
+
+        debug_assert!(self.x.is_finite() && self.y.is_finite());
+    }
+
+    pub fn rotated_x(self, value: Rad) -> Self {
+        let mut result = self;
+
+        result.rotate_x(value);
+
+        result
+    }
+
+    pub fn rotated_y(self, value: Rad) -> Self {
+        let mut result = self;
+
+        result.rotate_y(value);
+
+        result
+    }
+
+    pub fn rotated_z(self, value: Rad) -> Self {
+        let mut result = self;
+
+        result.rotate_z(value);
 
         result
     }
