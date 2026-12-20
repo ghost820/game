@@ -6,6 +6,7 @@ pub mod color;
 pub mod draw;
 pub mod logger;
 pub mod math;
+pub mod memory;
 pub mod physics;
 pub mod profiling;
 
