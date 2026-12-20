@@ -4,22 +4,31 @@ pub mod body;
 pub mod collision;
 pub mod color;
 pub mod draw;
+pub mod input;
 pub mod logger;
 pub mod math;
 pub mod memory;
+pub mod model;
+pub mod obj;
 pub mod physics;
 pub mod profiling;
 
 use crate::color::Rgba;
-use crate::draw::draw_rect;
-use crate::math::Vec3;
+use crate::draw::{draw_line, draw_rect};
+use crate::input::Input;
+use crate::math::{Rad, Vec3, wrap_angle_rad};
+use crate::memory::MemoryArena;
+use crate::model::Model;
+use crate::obj::load_obj;
 
 pub const PIXELS_PER_METER: usize = 50;
 
 #[repr(C)]
 #[derive(Default)]
-pub struct State {
+pub struct State<'a> {
     initialized: bool,
+    model: Model<'a>,
+    rotation: [f32; 3],
 }
 
 pub struct Framebuffer<'a> {
@@ -64,9 +73,21 @@ impl<'a> Framebuffer<'a> {
     }
 }
 
-pub fn update_and_render(state: &mut State, mut buffer: Framebuffer, dt: f32) {
+pub fn update_and_render<'a>(
+    state: &mut State<'a>,
+    arena: &'a MemoryArena,
+    mut buffer: Framebuffer,
+    input: &Input,
+) {
     if !state.initialized {
-        // ...
+        state.model =
+            load_obj(include_str!("../assets/cube.obj"), arena).expect("failed to load model");
+
+        println!(
+            "Loaded model: {} vertices, {} faces",
+            state.model.vertices.len(),
+            state.model.faces.len(),
+        );
 
         state.initialized = true;
     }
@@ -80,17 +101,39 @@ pub fn update_and_render(state: &mut State, mut buffer: Framebuffer, dt: f32) {
     let cx = bw as f32 * 0.5;
     let cy = bh as f32 * 0.5;
 
-    for xi in -4..=4 {
-        for yi in -4..=4 {
-            for zi in -4..=4 {
-                let mut point = Vec3::new(xi as f32 * 0.25, yi as f32 * 0.25, zi as f32 * 0.25);
+    for (angle, speed) in state.rotation.iter_mut().zip([0.6, 0.9, 0.3]) {
+        *angle = wrap_angle_rad(*angle + speed * input.dt);
+    }
 
-                point.addi_z(3.0);
+    let [rx, ry, rz] = state.rotation.map(Rad::new);
 
-                let x = cx + point.x() / point.z() * scale;
-                let y = cy - point.y() / point.z() * scale;
+    let project = |mut vertex: Vec3| -> Option<(usize, usize)> {
+        vertex.rotate_x(rx);
+        vertex.rotate_y(ry);
+        vertex.rotate_z(rz);
 
-                draw_rect(&mut buffer, x as usize, y as usize, 3, 3, Rgba::WHITE);
+        let z = vertex.z() + 3.0;
+
+        if z <= 0.0 {
+            return None;
+        }
+
+        let x = cx + vertex.x() / z * scale;
+        let y = cy - vertex.y() / z * scale;
+
+        if !(0.0..bw as f32).contains(&x) || !(0.0..bh as f32).contains(&y) {
+            return None;
+        }
+
+        Some((x as usize, y as usize))
+    };
+
+    for &face in state.model.faces {
+        let [a, b, c] = face.map(|index| project(state.model.vertices[index]));
+
+        for (start, end) in [(a, b), (b, c), (c, a)] {
+            if let (Some((x0, y0)), Some((x1, y1))) = (start, end) {
+                draw_line(&mut buffer, x0, y0, x1, y1, Rgba::GREEN);
             }
         }
     }
