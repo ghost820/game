@@ -14,7 +14,7 @@ pub mod physics;
 pub mod profiling;
 
 use crate::color::Rgba;
-use crate::draw::{draw_line, draw_rect};
+use crate::draw::{draw_filled_triangle, draw_line, draw_rect};
 use crate::input::Input;
 use crate::math::{Rad, Vec3, wrap_angle_rad};
 use crate::memory::MemoryArena;
@@ -115,7 +115,7 @@ pub fn update_and_render<'a>(
         Some((x as usize, y as usize))
     };
 
-    for &face in state.model.faces {
+    let triangles = state.model.faces.iter().filter_map(|&face| {
         let [a, b, c] = face.map(|index| transform(state.model.vertices[index]));
 
         let ab = b.sub(a);
@@ -125,14 +125,21 @@ pub fn update_and_render<'a>(
         let camera_ray = Vec3::ZERO.sub(a);
 
         if normal.dot(camera_ray) <= 0.0 {
-            continue;
+            return None;
         }
 
         let [a, b, c] = [a, b, c].map(project);
-        for (start, end) in [(a, b), (b, c), (c, a)] {
-            if let (Some((x0, y0)), Some((x1, y1))) = (start, end) {
-                draw_line(&mut buffer, x0, y0, x1, y1, Rgba::GREEN);
-            }
+
+        Some([a?, b?, c?])
+    });
+
+    for [(x0, y0), (x1, y1), (x2, y2)] in triangles.clone() {
+        draw_filled_triangle(&mut buffer, x0, y0, x1, y1, x2, y2, Rgba::WHITE);
+    }
+
+    for [a, b, c] in triangles {
+        for ((x0, y0), (x1, y1)) in [(a, b), (b, c), (c, a)] {
+            draw_line(&mut buffer, x0, y0, x1, y1, Rgba::BLACK);
         }
     }
 }
