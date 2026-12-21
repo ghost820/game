@@ -20,4 +20,3 @@ conquer-once = { version = "0.4", default-features = false }
 
 [dev-dependencies]
 minifb = "0.29"
-bytemuck = "1"

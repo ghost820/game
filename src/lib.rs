@@ -34,20 +34,14 @@ pub struct State<'a> {
 pub struct Framebuffer<'a> {
     width: usize,
     height: usize,
-    bpp: usize,
-    size: usize,
-    byte_len: usize,
-    data: &'a mut [u8],
+    data: &'a mut [u32],
 }
 
 impl<'a> Framebuffer<'a> {
-    pub fn new(width: usize, height: usize, bpp: usize, data: &'a mut [u8]) -> Self {
+    pub fn new(width: usize, height: usize, data: &'a mut [u32]) -> Self {
         Self {
             width,
             height,
-            bpp,
-            size: width * height,
-            byte_len: width * height * bpp,
             data,
         }
     }
@@ -58,18 +52,6 @@ impl<'a> Framebuffer<'a> {
 
     fn height(&self) -> usize {
         self.height
-    }
-
-    fn bpp(&self) -> usize {
-        self.bpp
-    }
-
-    fn size(&self) -> usize {
-        self.size
-    }
-
-    fn byte_len(&self) -> usize {
-        self.byte_len
     }
 }
 

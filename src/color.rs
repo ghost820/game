@@ -56,4 +56,8 @@ impl Rgba {
     pub fn a255(self) -> u8 {
         round(self.a * 255.0) as u8
     }
+
+    pub fn to_bgrx32(self) -> u32 {
+        u32::from_le_bytes([self.b255(), self.g255(), self.r255(), 0])
+    }
 }
