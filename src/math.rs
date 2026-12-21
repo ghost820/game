@@ -1,4 +1,4 @@
-use core::f32::consts::{PI, TAU};
+use core::f32::consts::TAU;
 
 use libm::cosf as cos;
 use libm::sinf as sin;

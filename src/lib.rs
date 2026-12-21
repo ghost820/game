@@ -89,12 +89,17 @@ pub fn update_and_render<'a>(
 
     let [rx, ry, rz] = state.rotation.map(Rad::new);
 
-    let project = |mut vertex: Vec3| -> Option<(usize, usize)> {
+    let transform = |mut vertex: Vec3| -> Vec3 {
         vertex.rotate_x(rx);
         vertex.rotate_y(ry);
         vertex.rotate_z(rz);
+        vertex.addi_z(3.0);
 
-        let z = vertex.z() + 3.0;
+        vertex
+    };
+
+    let project = |vertex: Vec3| -> Option<(usize, usize)> {
+        let z = vertex.z();
 
         if z <= 0.0 {
             return None;
@@ -111,8 +116,19 @@ pub fn update_and_render<'a>(
     };
 
     for &face in state.model.faces {
-        let [a, b, c] = face.map(|index| project(state.model.vertices[index]));
+        let [a, b, c] = face.map(|index| transform(state.model.vertices[index]));
 
+        let ab = b.sub(a);
+        let ac = c.sub(a);
+
+        let normal = ab.cross(ac);
+        let camera_ray = Vec3::ZERO.sub(a);
+
+        if normal.dot(camera_ray) <= 0.0 {
+            continue;
+        }
+
+        let [a, b, c] = [a, b, c].map(project);
         for (start, end) in [(a, b), (b, c), (c, a)] {
             if let (Some((x0, y0)), Some((x1, y1))) = (start, end) {
                 draw_line(&mut buffer, x0, y0, x1, y1, Rgba::GREEN);
