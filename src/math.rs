@@ -1,4 +1,5 @@
 use core::f32::consts::TAU;
+use core::ops::{Index, IndexMut};
 
 use libm::cosf as cos;
 use libm::sinf as sin;
@@ -603,6 +604,229 @@ impl Vec3 {
         result.rotate_z(value);
 
         result
+    }
+}
+
+impl From<Vec4> for Vec3 {
+    #[inline]
+    fn from(v: Vec4) -> Self {
+        Self {
+            x: v.x,
+            y: v.y,
+            z: v.z,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Vec4 {
+    x: f32,
+    y: f32,
+    z: f32,
+    w: f32,
+}
+
+impl Vec4 {
+    pub const fn new(x: f32, y: f32, z: f32, w: f32) -> Self {
+        debug_assert!(x.is_finite());
+        debug_assert!(y.is_finite());
+        debug_assert!(z.is_finite());
+        debug_assert!(w.is_finite());
+
+        Self { x, y, z, w }
+    }
+}
+
+impl From<Vec3> for Vec4 {
+    #[inline]
+    fn from(v: Vec3) -> Self {
+        Self {
+            x: v.x,
+            y: v.y,
+            z: v.z,
+            w: 1.0,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Mat4([[f32; 4]; 4]);
+
+impl Mat4 {
+    pub const ZERO: Self = Self([[0.0; 4]; 4]);
+
+    pub const IDENTITY: Self = Self([
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+    ]);
+
+    pub const fn new(data: [[f32; 4]; 4]) -> Self {
+        Self(data)
+    }
+
+    pub const fn from_translation(x: f32, y: f32, z: f32) -> Self {
+        debug_assert!(x.is_finite());
+        debug_assert!(y.is_finite());
+        debug_assert!(z.is_finite());
+
+        #[rustfmt::skip]
+        let m = [
+            [1.0, 0.0, 0.0,   x],
+            [0.0, 1.0, 0.0,   y],
+            [0.0, 0.0, 1.0,   z],
+            [0.0, 0.0, 0.0, 1.0],
+        ];
+        Self(m)
+    }
+
+    pub fn from_rot_x(value: Rad) -> Self {
+        let s = sin(value.raw());
+        let c = cos(value.raw());
+
+        #[rustfmt::skip]
+        let m = [
+            [1.0, 0.0, 0.0, 0.0],
+            [0.0, c,  -s,   0.0],
+            [0.0, s,   c,   0.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ];
+        Self(m)
+    }
+
+    pub fn from_rot_y(value: Rad) -> Self {
+        let s = sin(value.raw());
+        let c = cos(value.raw());
+
+        #[rustfmt::skip]
+        let m = [
+            [c,   0.0, s,   0.0],
+            [0.0, 1.0, 0.0, 0.0],
+            [-s,  0.0, c,   0.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ];
+        Self(m)
+    }
+
+    pub fn from_rot_z(value: Rad) -> Self {
+        let s = sin(value.raw());
+        let c = cos(value.raw());
+
+        #[rustfmt::skip]
+        let m = [
+            [c,  -s,   0.0, 0.0],
+            [s,   c,   0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ];
+        Self(m)
+    }
+
+    pub const fn from_scale(x: f32, y: f32, z: f32) -> Self {
+        debug_assert!(x.is_finite());
+        debug_assert!(y.is_finite());
+        debug_assert!(z.is_finite());
+
+        #[rustfmt::skip]
+        let m = [
+            [x,   0.0, 0.0, 0.0],
+            [0.0, y,   0.0, 0.0],
+            [0.0, 0.0, z,   0.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ];
+        Self(m)
+    }
+
+    pub const fn from_uniform_scale(v: f32) -> Self {
+        Self::from_scale(v, v, v)
+    }
+
+    pub const fn is_finite(self) -> bool {
+        let mut r = 0;
+
+        while r < 4 {
+            let mut c = 0;
+
+            while c < 4 {
+                if !self.0[r][c].is_finite() {
+                    return false;
+                }
+
+                c += 1;
+            }
+
+            r += 1;
+        }
+
+        true
+    }
+
+    pub const fn muli(&mut self, other: Self) {
+        *self = self.mul(other);
+    }
+
+    pub const fn mul(self, other: Self) -> Self {
+        let a = self.0;
+        let b = other.0;
+
+        let result = Self([
+            [
+                a[0][0] * b[0][0] + a[0][1] * b[1][0] + a[0][2] * b[2][0] + a[0][3] * b[3][0],
+                a[0][0] * b[0][1] + a[0][1] * b[1][1] + a[0][2] * b[2][1] + a[0][3] * b[3][1],
+                a[0][0] * b[0][2] + a[0][1] * b[1][2] + a[0][2] * b[2][2] + a[0][3] * b[3][2],
+                a[0][0] * b[0][3] + a[0][1] * b[1][3] + a[0][2] * b[2][3] + a[0][3] * b[3][3],
+            ],
+            [
+                a[1][0] * b[0][0] + a[1][1] * b[1][0] + a[1][2] * b[2][0] + a[1][3] * b[3][0],
+                a[1][0] * b[0][1] + a[1][1] * b[1][1] + a[1][2] * b[2][1] + a[1][3] * b[3][1],
+                a[1][0] * b[0][2] + a[1][1] * b[1][2] + a[1][2] * b[2][2] + a[1][3] * b[3][2],
+                a[1][0] * b[0][3] + a[1][1] * b[1][3] + a[1][2] * b[2][3] + a[1][3] * b[3][3],
+            ],
+            [
+                a[2][0] * b[0][0] + a[2][1] * b[1][0] + a[2][2] * b[2][0] + a[2][3] * b[3][0],
+                a[2][0] * b[0][1] + a[2][1] * b[1][1] + a[2][2] * b[2][1] + a[2][3] * b[3][1],
+                a[2][0] * b[0][2] + a[2][1] * b[1][2] + a[2][2] * b[2][2] + a[2][3] * b[3][2],
+                a[2][0] * b[0][3] + a[2][1] * b[1][3] + a[2][2] * b[2][3] + a[2][3] * b[3][3],
+            ],
+            [
+                a[3][0] * b[0][0] + a[3][1] * b[1][0] + a[3][2] * b[2][0] + a[3][3] * b[3][0],
+                a[3][0] * b[0][1] + a[3][1] * b[1][1] + a[3][2] * b[2][1] + a[3][3] * b[3][1],
+                a[3][0] * b[0][2] + a[3][1] * b[1][2] + a[3][2] * b[2][2] + a[3][3] * b[3][2],
+                a[3][0] * b[0][3] + a[3][1] * b[1][3] + a[3][2] * b[2][3] + a[3][3] * b[3][3],
+            ],
+        ]);
+
+        debug_assert!(result.is_finite());
+
+        result
+    }
+
+    pub const fn mulv4(self, v: Vec4) -> Vec4 {
+        Vec4::new(
+            self.0[0][0] * v.x + self.0[0][1] * v.y + self.0[0][2] * v.z + self.0[0][3] * v.w,
+            self.0[1][0] * v.x + self.0[1][1] * v.y + self.0[1][2] * v.z + self.0[1][3] * v.w,
+            self.0[2][0] * v.x + self.0[2][1] * v.y + self.0[2][2] * v.z + self.0[2][3] * v.w,
+            self.0[3][0] * v.x + self.0[3][1] * v.y + self.0[3][2] * v.z + self.0[3][3] * v.w,
+        )
+    }
+}
+
+impl Index<usize> for Mat4 {
+    type Output = [f32; 4];
+
+    #[inline]
+    fn index(&self, index: usize) -> &Self::Output {
+        &self.0[index]
+    }
+}
+
+impl IndexMut<usize> for Mat4 {
+    #[inline]
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        &mut self.0[index]
     }
 }
 
